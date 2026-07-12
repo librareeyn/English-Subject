@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>English Quiz System</title>
+<style>
+  :root{
+    --ink:#2b2620;
+    --paper:#faf6ee;
+    --line:#d8cfbe;
+    --accent:#3d5a80;
+    --accent-2:#e0a458;
+    --good:#4c7a52;
+    --bad:#b0413e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Georgia','Trebuchet MS',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    padding:24px 16px 60px;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+  header.top{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header.top h1{
+    font-size:1.9rem;
+    margin:0 0 4px;
+    letter-spacing:.5px;
+  }
+  header.top p{
+    margin:0;
+    color:#6b6252;
+    font-size:.95rem;
+  }
+
+  /* ---------- Topic grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:14px;
+  }
+  .topic-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-left:6px solid var(--card-color, var(--accent));
+    border-radius:10px;
+    padding:18px 14px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+    text-align:left;
+  }
+  .topic-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 6px 14px rgba(0,0,0,.08);
+  }
+  .topic-card .icon{font-size:1.6rem;display:block;margin-bottom:8px;}
+  .topic-card .name{font-weight:bold;font-size:1.02rem;}
+  .topic-card .count{
+    display:block;
+    margin-top:4px;
+    font-size:.8rem;
+    color:#7a7161;
+  }
+
+  /* ---------- Quiz screen ---------- */
+  .quiz-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+  }
+  .quiz-header button.back{
+    background:none;border:none;color:var(--accent);
+    font-size:.95rem;cursor:pointer;padding:4px 0;
+  }
+  .quiz-header .topic-title{
+    font-weight:bold;
+    font-size:1.1rem;
+  }
+  .progress-outer{
+    background:#e9e2d3;
+    border-radius:20px;
+    height:10px;
+    overflow:hidden;
+    margin:10px 0 22px;
+  }
+  .progress-inner{
+    height:100%;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    width:0%;
+    transition:width .25s ease;
+  }
+  .q-count{font-size:.85rem;color:#7a7161;margin-bottom:6px;}
+  .question-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+  }
+  .question-text{
+    font-size:1.15rem;
+    margin:0 0 18px;
+    line-height:1.5;
+  }
+  .choices{display:flex;flex-direction:column;gap:10px;}
+  .choice{
+    border:1px solid var(--line);
+    background:#fbf8f1;
+    border-radius:8px;
+    padding:12px 14px;
+    cursor:pointer;
+    font-size:1rem;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .choice:hover{background:#f2ead9;}
+  .choice.selected{
+    border-color:var(--accent);
+    background:#eaf0f7;
+  }
+  .choice.correct{
+    border-color:var(--good);
+    background:#e8f2e9;
+  }
+  .choice.incorrect{
+    border-color:var(--bad);
+    background:#f7e9e8;
+  }
+  .choice .bullet{
+    width:20px;height:20px;border-radius:50%;
+    border:2px solid var(--line);
+    flex:none;
+  }
+  .choice.selected .bullet{border-color:var(--accent);background:var(--accent);}
+  .choice.correct .bullet{border-color:var(--good);background:var(--good);}
+  .choice.incorrect .bullet{border-color:var(--bad);background:var(--bad);}
+
+  .nav-row{
+    display:flex;justify-content:space-between;
+    margin-top:20px;
+  }
+  button.primary{
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    padding:11px 20px;
+    border-radius:8px;
+    font-size:.95rem;
+    cursor:pointer;
+  }
+  button.primary:disabled{
+    background:#b8b2a3;
+    cursor:not-allowed;
+  }
+  button.ghost{
+    background:none;
+    border:1px solid var(--line);
+    padding:11px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:.95rem;
+    color:var(--ink);
+  }
+
+  /* ---------- Result screen ---------- */
+  .result-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:28px;
+    text-align:center;
+  }
+  .result-score{
+    font-size:2.6rem;
+    font-weight:bold;
+    color:var(--accent);
+    margin:6px 0;
+  }
+  .result-sub{color:#6b6252;margin-bottom:20px;}
+  .review-list{text-align:left;margin-top:22px;}
+  .review-item{
+    border-top:1px solid var(--line);
+    padding:14px 0;
+  }
+  .review-item .q{font-weight:bold;margin-bottom:6px;}
+  .review-item .a-good{color:var(--good);}
+  .review-item .a-bad{color:var(--bad);}
+  .tag-ok{
+    display:inline-block;
+    font-size:.75rem;
+    padding:2px 8px;
+    border-radius:12px;
+    margin-left:6px;
+  }
+  .tag-ok.good{background:#e8f2e9;color:var(--good);}
+  .tag-ok.bad{background:#f7e9e8;color:var(--bad);}
+
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="top">
+    <h1>📘 English Quiz System</h1>
+    <p>เลือกหัวข้อที่ต้องการฝึก แล้วเริ่มทำแบบทดสอบได้เลย</p>
+  </header>
+
+  <!-- ================= HOME SCREEN ================= -->
+  <section id="home-screen">
+    <div class="grid" id="topic-grid"></div>
+  </section>
+
+  <!-- ================= QUIZ SCREEN ================= -->
+  <section id="quiz-screen" class="hidden">
+    <div class="quiz-header">
+      <button class="back" onclick="goHome()">← กลับหน้าหลัก</button>
+      <span class="topic-title" id="quiz-topic-title"></span>
+    </div>
+    <div class="progress-outer"><div class="progress-inner" id="progress-bar"></div></div>
+    <div class="q-count" id="q-count"></div>
+
+    <div class="question-card">
+      <p class="question-text" id="question-text"></p>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="ghost" id="prev-btn" onclick="prevQuestion()">ย้อนกลับ</button>
+      <button class="primary" id="next-btn" onclick="nextQuestion()" disabled>ถัดไป</button>
+    </div>
+  </section>
+
+  <!-- ================= RESULT SCREEN ================= -->
+  <section id="result-screen" class="hidden">
+    <div class="result-card">
+      <div>คะแนนของคุณ</div>
+      <div class="result-score" id="result-score"></div>
+      <div class="result-sub" id="result-sub"></div>
+      <button class="primary" onclick="retryQuiz()">ทำอีกครั้ง</button>
+      <button class="ghost" onclick="goHome()">กลับหน้าหลัก</button>
+
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================================
+   ส่วนข้อมูลข้อสอบ (QUIZ_DATA)
+   -------------------------------------------------------------------------
+   ต้องการเพิ่ม "หัวข้อใหม่" หรือ "ข้อสอบใหม่" แก้ไขเฉพาะก้อนนี้พอ
+   ไม่ต้องแตะโค้ดส่วนอื่นด้านล่างเลย
+
+   วิธีเพิ่มหัวข้อใหม่:
+     1. copy key เดิมอันหนึ่ง (เช่น "vocabulary") มาวางใหม่
+     2. เปลี่ยนชื่อ key เป็นหัวข้อใหม่ (ห้ามซ้ำ, ห้ามมีช่องว่าง)
+     3. ใส่ title, icon, color, questions ตามต้องการ
+
+   วิธีเพิ่มข้อสอบในหัวข้อเดิม:
+     - เพิ่ม object ใหม่ในลิสต์ questions ตามรูปแบบเดิม
+     - answer คือ "index" ของตัวเลือกที่ถูก เริ่มนับจาก 0
+========================================================================= */
+
+const QUIZ_DATA = {
+
+  vocabulary: {
+    title: "Vocabulary",
+    icon: "📚",
+    color: "#3d5a80",
+    questions: [
+      {
+        question: "Choose the correct meaning of the word 'enormous'.",
+        choices: ["Very small", "Very large", "Very fast", "Very quiet"],
+        answer: 1
+      },
+      {
+        question: "Which word means the opposite of 'ancient'?",
+        choices: ["Old", "Modern", "Historic", "Antique"],
+        answer: 1
+      },
+      {
+        question: "A synonym for 'happy' is ___.",
+        choices: ["Joyful", "Angry", "Tired", "Bored"],
+        answer: 0
+      }
+    ]
+  },
+
+  grammar: {
+    title: "Grammar",
+    icon: "✍️",
+    color: "#8a5a44",
+    questions: [
+      {
+        question: "She ___ to school every day.",
+        choices: ["go", "goes", "going", "gone"],
+        answer: 1
+      },
+      {
+        question: "They ___ their homework already.",
+        choices: ["finish", "finishes", "have finished", "finishing"],
+        answer: 2
+      }
+    ]
+  },
+
+  reading: {
+    title: "Reading",
+    icon: "📖",
+    color: "#4c7a52",
+    questions: [
+      {
+        question: "Read: 'Tom woke up late and missed the bus.' Why was Tom late?",
+        choices: ["He missed the bus", "He woke up late", "He was sick", "He walked slowly"],
+        answer: 1
+      }
+    ]
+  },
+
+  tense: {
+    title: "Tense",
+    icon: "⏰",
+    color: "#b0413e",
+    questions: [
+      {
+        question: "By next year, I ___ this course.",
+        choices: ["will complete", "will have completed", "complete", "completed"],
+        answer: 1
+      },
+      {
+        question: "While she ___ dinner, the phone rang.",
+        choices: ["cooked", "was cooking", "cooks", "has cooked"],
+        answer: 1
+      }
+    ]
+  },
+
+  passive_voice: {
+    title: "Passive Voice",
+    icon: "🔄",
+    color: "#5c6b73",
+    questions: [
+      {
+        question: "Active: 'The chef cooks the meal.' Passive form?",
+        choices: [
+          "The meal cooks the chef.",
+          "The meal is cooked by the chef.",
+          "The meal was cooking the chef.",
+          "The chef is cooked by the meal."
+        ],
+        answer: 1
+      }
+    ]
+  },
+
+  error_identification: {
+    title: "Error Identification",
+    icon: "🔍",
+    color: "#a8763e",
+    questions: [
+      {
+        question: "Find the error: 'She don't like coffee in the morning.'",
+        choices: ["She", "don't", "like", "morning"],
+        answer: 1
+      }
+    ]
+  },
+
+  conversation: {
+    title: "Conversation",
+    icon: "💬",
+    color: "#3d5a80",
+    questions: [
+      {
+        question: "A: 'How are you today?'  B: ___",
+        choices: ["I am a student.", "I'm fine, thank you.", "It is Monday.", "I like pizza."],
+        answer: 1
+      }
+    ]
+  },
+
+  cloze_test: {
+    title: "Cloze Test",
+    icon: "📝",
+    color: "#4c7a52",
+    questions: [
+      {
+        question: "Yesterday, I ___ (go) to the market and ___ (buy) some fruit. Choose the correct pair.",
+        choices: ["go / buy", "went / bought", "goes / buys", "going / buying"],
+        answer: 1
+      }
+    ]
+  }
+
+};
+
+/* ========================= จบส่วนข้อมูลข้อสอบ ========================= */
+
+
+/* =========================================================================
+   ส่วนโค้ดควบคุมหน้าเว็บ (ไม่ต้องแก้ ถ้าแค่จะเพิ่ม/แก้ข้อสอบ)
+========================================================================= */
+
+let currentTopicKey = null;
+let currentIndex = 0;
+let userAnswers = [];
+
+const homeScreen = document.getElementById('home-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const resultScreen = document.getElementById('result-screen');
+const topicGrid = document.getElementById('topic-grid');
+
+function renderTopicGrid(){
+  topicGrid.innerHTML = '';
+  Object.keys(QUIZ_DATA).forEach(key => {
+    const topic = QUIZ_DATA[key];
+    const card = document.createElement('div');
+    card.className = 'topic-card';
+    card.style.setProperty('--card-color', topic.color || '#3d5a80');
+    card.innerHTML = `
+      <span class="icon">${topic.icon || '📘'}</span>
+      <span class="name">${topic.title}</span>
+      <span class="count">${topic.questions.length} questions</span>
+    `;
+    card.onclick = () => startQuiz(key);
+    topicGrid.appendChild(card);
+  });
+}
+
+function startQuiz(key){
+  currentTopicKey = key;
+  currentIndex = 0;
+  userAnswers = new Array(QUIZ_DATA[key].questions.length).fill(null);
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function retryQuiz(){
+  startQuiz(currentTopicKey);
+}
+
+function goHome(){
+  currentTopicKey = null;
+  showScreen('home');
+}
+
+function showScreen(name){
+  homeScreen.classList.add('hidden');
+  quizScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  if(name === 'home'){ renderTopicGrid(); homeScreen.classList.remove('hidden'); }
+  if(name === 'quiz'){ quizScreen.classList.remove('hidden'); }
+  if(name === 'result'){ resultScreen.classList.remove('hidden'); }
+}
+
+function renderQuestion(){
+  const topic = QUIZ_DATA[currentTopicKey];
+  const q = topic.questions[currentIndex];
+  const total = topic.questions.length;
+
+  document.getElementById('quiz-topic-title').textContent = `${topic.icon} ${topic.title}`;
+  document.getElementById('q-count').textContent = `Question ${currentIndex + 1} / ${total}`;
+  document.getElementById('progress-bar').style.width = `${((currentIndex) / total) * 100}%`;
+  document.getElementById('question-text').textContent = q.question;
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((choiceText, i) => {
+    const div = document.createElement('div');
+    div.className = 'choice';
+    if(userAnswers[currentIndex] === i) div.classList.add('selected');
+    div.innerHTML = `<span class="bullet"></span><span>${choiceText}</span>`;
+    div.onclick = () => selectAnswer(i);
+    choicesEl.appendChild(div);
+  });
+
+  document.getElementById('prev-btn').style.visibility = currentIndex === 0 ? 'hidden' : 'visible';
+  document.getElementById('next-btn').disabled = userAnswers[currentIndex] === null;
+  document.getElementById('next-btn').textContent = currentIndex === total - 1 ? 'ส่งคำตอบ' : 'ถัดไป';
+}
+
+function selectAnswer(i){
+  userAnswers[currentIndex] = i;
+  renderQuestion();
+}
+
+function nextQuestion(){
+  const topic = QUIZ_DATA[currentTopicKey];
+  if(currentIndex < topic.questions.length - 1){
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function prevQuestion(){
+  if(currentIndex > 0){
+    currentIndex--;
+    renderQuestion();
+  }
+}
+
+function showResult(){
+  const topic = QUIZ_DATA[currentTopicKey];
+  let score = 0;
+  topic.questions.forEach((q, i) => { if(userAnswers[i] === q.answer) score++; });
+
+  document.getElementById('result-score').textContent = `${score} / ${topic.questions.length}`;
+  document.getElementById('result-sub').textContent = `หัวข้อ: ${topic.title}`;
+
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '';
+  topic.questions.forEach((q, i) => {
+    const isCorrect = userAnswers[i] === q.answer;
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `
+      <div class="q">${i + 1}. ${q.question}
+        <span class="tag-ok ${isCorrect ? 'good' : 'bad'}">${isCorrect ? 'ถูก' : 'ผิด'}</span>
+      </div>
+      <div class="${isCorrect ? 'a-good' : 'a-bad'}">
+        คำตอบของคุณ: ${userAnswers[i] === null ? '(ไม่ได้ตอบ)' : q.choices[userAnswers[i]]}
+      </div>
+      ${!isCorrect ? `<div class="a-good">คำตอบที่ถูก: ${q.choices[q.answer]}</div>` : ''}
+    `;
+    reviewList.appendChild(div);
+  });
+
+  showScreen('result');
+}
+
+/* เริ่มต้นแอป */
+renderTopicGrid();
+</script>
+
+</body>
+</html>
